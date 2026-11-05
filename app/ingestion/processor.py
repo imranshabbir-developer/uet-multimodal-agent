@@ -175,4 +175,6 @@ if __name__ == "__main__":
         sys.exit(1)
 
     run_universal_ingestion(target_dir, explicit_source_type=explicit_type, wipe=wipe_requested)
+    # Close before interpreter shutdown; local Qdrant's __del__ fails noisily at exit.
+    qdrant_client.close()
     logfire.info("Ingestion job completed.")
