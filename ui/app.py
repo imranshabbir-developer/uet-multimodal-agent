@@ -1,6 +1,7 @@
 import base64
 import html
 import os
+import re
 import time
 import uuid
 
@@ -8,6 +9,7 @@ import logfire
 import requests
 import streamlit as st
 from dotenv import load_dotenv
+from PIL import Image
 
 # Load environment variables explicitly from the root directory
 env_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".env"))
@@ -37,9 +39,15 @@ except Exception as e:
 
 
 # --- PAGE CONFIG ---
+LOGO_PATH = os.path.join(os.path.dirname(__file__), "..", "uet_logo.webp")
+try:
+    PAGE_ICON = Image.open(LOGO_PATH)
+except OSError:
+    PAGE_ICON = "🤖"
+
 st.set_page_config(
     page_title="UET Agentic Assistant",
-    page_icon="🤖",
+    page_icon=PAGE_ICON,
     layout="wide",
 )
 
@@ -188,6 +196,10 @@ st.markdown(
         color: transparent;
     }
 
+    .welcome [data-testid="stHeaderActionElements"] {
+        display: none;
+    }
+
     .welcome-sub {
         margin: 0 auto;
         max-width: 560px;
@@ -265,6 +277,106 @@ st.markdown(
         background: white;
         border: 1px solid var(--line);
         border-radius: 14px;
+    }
+
+    /* --- ChatGPT/Claude-style thinking indicator --- */
+    .thinking {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.45rem 0.1rem;
+    }
+
+    .thinking-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--gradient);
+        animation: thinking-pulse 1.4s ease-in-out infinite;
+    }
+
+    .thinking-text {
+        font-size: 1rem;
+        font-weight: 500;
+        background: linear-gradient(90deg, #94a3b8 0%, #94a3b8 38%, #0f2744 50%, #94a3b8 62%, #94a3b8 100%);
+        background-size: 250% 100%;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        animation: thinking-shimmer 1.9s linear infinite;
+    }
+
+    @keyframes thinking-shimmer {
+        from { background-position: 100% 0; }
+        to { background-position: -150% 0; }
+    }
+
+    @keyframes thinking-pulse {
+        0%, 100% { transform: scale(0.75); opacity: 0.55; }
+        50% { transform: scale(1.1); opacity: 1; }
+    }
+
+    [data-testid="stChatMessage"] [data-testid="stExpander"] {
+        background: transparent;
+        border: none;
+        box-shadow: none;
+    }
+
+    [data-testid="stChatMessage"] [data-testid="stExpander"] details {
+        border: none;
+    }
+
+    [data-testid="stChatMessage"] [data-testid="stExpander"] summary {
+        padding: 0.2rem 0.1rem;
+        width: fit-content;
+        color: #64748b;
+    }
+
+    [data-testid="stChatMessage"] [data-testid="stExpander"] summary p {
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+
+    [data-testid="stChatMessage"] [data-testid="stExpander"] summary:hover,
+    [data-testid="stChatMessage"] [data-testid="stExpander"] summary:hover p {
+        color: var(--ink);
+    }
+
+    .thought-step {
+        position: relative;
+        padding: 0.12rem 0 0.12rem 1.1rem;
+        color: #475569;
+        font-size: 0.9rem;
+    }
+
+    .thought-step::before {
+        content: "";
+        position: absolute;
+        left: 0.15rem;
+        top: 0.62rem;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--cyan);
+    }
+
+    .thought-head {
+        margin: 0.7rem 0 0.2rem;
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #64748b;
+    }
+
+    .thought-source {
+        margin: 0.3rem 0;
+        padding: 0.45rem 0.75rem;
+        border-left: 2px solid rgba(6, 182, 212, 0.45);
+        color: #64748b;
+        font-size: 0.84rem;
+        line-height: 1.45;
+        white-space: pre-wrap;
     }
 
     .block-container {
@@ -477,8 +589,6 @@ if "messages" not in st.session_state:
 
 
 # --- SIDEBAR ---
-LOGO_PATH = os.path.join(os.path.dirname(__file__), "..", "uet_logo.webp")
-
 EXPLORE_UET = [
     (":material/school:", "MS programs in Data Science & AI", "Which MS programs does UET Lahore offer in data science and AI, and at which campuses?"),
     (":material/menu_book:", "M.Sc. Data Science courses", "What are the core courses of M.Sc. Data Science at UET?"),
@@ -587,10 +697,57 @@ if not st.session_state.messages:
     )
 
 
+_STEP_TEXT = {
+    "Intent: Technical": "Decided this needs the university knowledge base",
+    "Intent: Conversational/Memory": "Answered directly from general knowledge and the conversation",
+    "Intent: Guardrails Fired": "Answered with a built-in reply",
+    "Context Retrieved": "Read the most relevant passages",
+    "Cache: Hit ⚡": "Reused a cached answer",
+}
+
+
+def _thinking(slot, label: str) -> None:
+    slot.markdown(
+        f'<div class="thinking"><span class="thinking-dot"></span>'
+        f'<span class="thinking-text">{html.escape(label)}</span></div>',
+        unsafe_allow_html=True,
+    )
+
+
+def _friendly_steps(steps) -> list[str]:
+    friendly = []
+    for step in steps or []:
+        if step in ("Retrieval: Skipped", "Start"):
+            continue
+        if step.startswith("Search Term: "):
+            friendly.append(f'Searched the documents for "{step.removeprefix("Search Term: ")}"')
+        else:
+            friendly.append(_STEP_TEXT.get(step, step))
+    return friendly
+
+
+def _render_thoughts(thoughts: dict) -> None:
+    seconds = max(1, round(thoughts.get("seconds", 0)))
+    with st.expander(f"Thought for {seconds}s", icon=":material/neurology:"):
+        for step in thoughts.get("steps", []):
+            st.markdown(f'<div class="thought-step">{html.escape(step)}</div>', unsafe_allow_html=True)
+        if thoughts.get("image_note"):
+            st.markdown('<div class="thought-head">What I read in the image</div>', unsafe_allow_html=True)
+            st.markdown(f'<div class="thought-source">{html.escape(thoughts["image_note"])}</div>', unsafe_allow_html=True)
+        sources = thoughts.get("sources") or []
+        if sources:
+            st.markdown(f'<div class="thought-head">Sources ({len(sources)})</div>', unsafe_allow_html=True)
+            for source in sources:
+                preview = source[:320].replace("\n", " ") + ("…" if len(source) > 320 else "")
+                st.markdown(f'<div class="thought-source">{html.escape(preview)}</div>', unsafe_allow_html=True)
+
+
 # Display history
 for message in st.session_state.messages:
     avatar = AI_AVATAR if message["role"] == "assistant" else USER_AVATAR
     with st.chat_message(message["role"], avatar=avatar):
+        if message.get("thoughts"):
+            _render_thoughts(message["thoughts"])
         st.markdown(message["content"])
 
 def _backend(path: str) -> str:
@@ -637,13 +794,16 @@ if chat_value:
     prompt = (chat_value.text or "").strip()
     attached_image = chat_value.files[0] if chat_value.files else None
     if chat_value.audio is not None:
+        listening_slot = st.empty()
         try:
-            with st.spinner("🎙️ Turning your voice into text..."):
-                prompt = f"{prompt} {_transcribe(chat_value.audio)}".strip()
+            _thinking(listening_slot, "Listening to your voice")
+            prompt = f"{prompt} {_transcribe(chat_value.audio)}".strip()
             from_voice = True
         except Exception as e:
             logfire.error(f"❌ Voice transcription failed: {e}")
             st.error(f"Could not understand the voice recording: {e}")
+        finally:
+            listening_slot.empty()
     if attached_image is not None and not prompt:
         prompt = "What does this image show?"
 if not prompt and st.session_state.get("pending_prompt"):
@@ -665,99 +825,88 @@ if prompt:
 
         # Assistant Response
         with st.chat_message("assistant", avatar=AI_AVATAR):
-            with st.status("🔍 Agent is thinking...", expanded=True) as status:
-                try:
-                    query_text = prompt
-                    if attached_image is not None:
-                        status.write("🖼️ Reading the attached image...")
-                        with logfire.span("🖼️ Reading attached image"):
-                            image_note = _read_image(attached_image, prompt)
-                        with st.expander("🖼️ What the agent read in the image"):
-                            st.write(image_note)
-                        query_text = f"{prompt}\n\nText and content read from the attached image:\n{image_note}"
+            thinking_slot = st.empty()
+            started = time.time()
+            image_note = ""
+            try:
+                query_text = prompt
+                if attached_image is not None:
+                    _thinking(thinking_slot, "Looking at your image")
+                    with logfire.span("🖼️ Reading attached image"):
+                        image_note = _read_image(attached_image, prompt)
+                    query_text = f"{prompt}\n\nText and content read from the attached image:\n{image_note}"
 
-                    # DISTRIBUTED TRACE: Calling Backend
-                    with logfire.span("📡 Calling RAG Backend"):
-                        base_url = os.getenv("BACKEND_URL", "http://localhost:8000")
-                        url = f"{base_url}/query"
-                        payload = {"q": query_text, "thread_id": st.session_state.session_id}
-                        headers = {
-                            "Content-Type": "application/json",
-                            "Authorization": f"Bearer {os.getenv('RAG_API_KEY', '')}",
-                        }
-                        # A local CPU model can take several minutes per answer; allow up to 10 minutes.
-                        response = requests.post(url, json=payload, headers=headers, timeout=600)
-                        data = response.json()
+                _thinking(thinking_slot, "Thinking")
+                # DISTRIBUTED TRACE: Calling Backend
+                with logfire.span("📡 Calling RAG Backend"):
+                    base_url = os.getenv("BACKEND_URL", "http://localhost:8000")
+                    url = f"{base_url}/query"
+                    payload = {"q": query_text, "thread_id": st.session_state.session_id}
+                    headers = {
+                        "Content-Type": "application/json",
+                        "Authorization": f"Bearer {os.getenv('RAG_API_KEY', '')}",
+                    }
+                    # A local CPU model can take several minutes per answer; allow up to 10 minutes.
+                    response = requests.post(url, json=payload, headers=headers, timeout=600)
+                    data = response.json()
 
-                    # Guardrails can block synchronously.
-                    if data.get("status") == "Blocked by guardrails.":
-                        status.update(label="🛡️ Blocked by guardrails", state="complete", expanded=False)
-                        full_answer = data.get("answer", "Blocked by guardrails.")
-                    # Modern synchronous response: answer + thought_process + sources.
-                    elif "answer" in data:
-                        status.update(label="✅ Answer Synthesized", state="complete", expanded=False)
-                        full_answer = data.get("answer", "No response.")
-                    # Legacy async polling path (kept for compatibility).
-                    elif "job_id" in data:
-                        job_id = data["job_id"]
-                        poll_url = f"{base_url}/query/status/{job_id}"
-                        result_data = None
-                        max_attempts = 60
-                        for attempt in range(max_attempts):
-                            with logfire.span("🔄 Polling RAG job", job_id=job_id, attempt=attempt):
-                                poll_resp = requests.get(poll_url, headers=headers, timeout=30)
-                                poll_resp.raise_for_status()
-                                poll_data = poll_resp.json()
-                            job_status = poll_data.get("status", "UNKNOWN")
-                            status.write(f"⏳ Job status: {job_status} (attempt {attempt + 1}/{max_attempts})")
-                            if job_status in ("SUCCESS", "FAILURE"):
-                                result_data = poll_data.get("result") or poll_data.get("error")
-                                break
-                            time.sleep(2)
-                        if result_data is None:
-                            raise RuntimeError("Polling timed out waiting for the RAG job to complete.")
-                        if isinstance(result_data, dict):
-                            data = result_data
-                            status.update(label="✅ Answer Synthesized", state="complete", expanded=False)
-                            full_answer = data.get("answer", "No response.")
-                        else:
-                            raise RuntimeError(f"RAG job failed: {result_data}")
-                    else:
-                        raise RuntimeError(f"Unexpected /query response: {data}")
+                # Guardrail replies and the modern path both return "answer"; job_id is the legacy async path.
+                if "answer" in data:
+                    pass
+                elif "job_id" in data:
+                    job_id = data["job_id"]
+                    poll_url = f"{base_url}/query/status/{job_id}"
+                    result_data = None
+                    max_attempts = 60
+                    for attempt in range(max_attempts):
+                        with logfire.span("🔄 Polling RAG job", job_id=job_id, attempt=attempt):
+                            poll_resp = requests.get(poll_url, headers=headers, timeout=30)
+                            poll_resp.raise_for_status()
+                            poll_data = poll_resp.json()
+                        job_status = poll_data.get("status", "UNKNOWN")
+                        if job_status in ("SUCCESS", "FAILURE"):
+                            result_data = poll_data.get("result") or poll_data.get("error")
+                            break
+                        time.sleep(2)
+                    if result_data is None:
+                        raise RuntimeError("Polling timed out waiting for the RAG job to complete.")
+                    if not isinstance(result_data, dict):
+                        raise RuntimeError(f"RAG job failed: {result_data}")
+                    data = result_data
+                else:
+                    raise RuntimeError(f"Unexpected /query response: {data}")
+            except requests.Timeout:
+                logfire.error("❌ UI-Backend request timed out.")
+                thinking_slot.empty()
+                st.error("⏱️ The agent did not answer within 10 minutes. Please ask again.")
+                st.stop()
+            except Exception as e:
+                logfire.error(f"❌ UI-Backend Connection Failed: {e}")
+                thinking_slot.empty()
+                st.error(f"❌ Backend offline or the request failed: {e}")
+                st.stop()
 
-                    # Show Reasoning Steps from Backend
-                    steps = data.get("thought_process", [])
-                    for step in steps:
-                        st.write(f"⚙️ {step}")
+            steps = _friendly_steps(data.get("thought_process"))
+            if image_note:
+                steps.insert(0, "Read the attached image")
+            thoughts = {
+                "seconds": time.time() - started,
+                "steps": steps,
+                "sources": data.get("sources", []),
+                "image_note": image_note,
+            }
+            with thinking_slot.container():
+                _render_thoughts(thoughts)
 
-                    # --- SHOW SOURCES (NESTED EXPANDABLES) ---
-                    sources = data.get("sources", [])
-                    if sources:
-                        with st.expander("📄 View Retrieved Context (Sources)"):
-                            for i, source in enumerate(sources):
-                                preview = source[:100].replace("\n", " ") + "..."
-                                with st.expander(f"Chunk {i + 1}: {preview}"):
-                                    st.info(source)
-                except requests.Timeout:
-                    logfire.error("❌ UI-Backend request timed out.")
-                    status.update(label="⏱️ The agent took too long", state="error")
-                    st.error("The agent did not answer within 10 minutes. Please ask again.")
-                    st.stop()
-                except Exception as e:
-                    logfire.error(f"❌ UI-Backend Connection Failed: {e}")
-                    status.update(label="❌ Connection Failed", state="error")
-                    st.error(f"Backend Offline or job failed: {e}")
-                    st.stop()
-
-            # Final Answer Streaming
+            # Final Answer Streaming, word by word
             answer_placeholder = st.empty()
             full_answer = data.get("answer", "No response.")
 
             curr_text = ""
-            for char in full_answer:
-                curr_text += char
+            for token in re.findall(r"\S+\s*", full_answer):
+                curr_text += token
                 answer_placeholder.markdown(curr_text + "▌")
-                time.sleep(0.005)
+                time.sleep(0.02)
 
             answer_placeholder.markdown(full_answer)
             if speak_replies:
@@ -771,5 +920,5 @@ if prompt:
                 except Exception as e:
                     logfire.error(f"❌ Spoken reply failed: {e}")
                     st.caption(f"Spoken reply unavailable: {e}")
-            st.session_state.messages.append({"role": "assistant", "content": full_answer})
+            st.session_state.messages.append({"role": "assistant", "content": full_answer, "thoughts": thoughts})
             logfire.info("✅ Chat cycle completed successfully.")

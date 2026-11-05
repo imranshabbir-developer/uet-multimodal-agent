@@ -23,8 +23,11 @@ def generate_node(state: AgentState):
     if query == "CONVERSATIONAL":
         logfire.info("Generating conversational response using memory.")
         prompt = f"""
-        You are the UET Agentic Assistant, a friendly guide for university students.
-        Answer the user's latest message using the CONVERSATION HISTORY below.
+        You are the UET Agentic Assistant, a friendly and knowledgeable assistant for students.
+        You can answer general questions on any topic, such as science, coding, math, writing, history, or everyday advice.
+        Answer the user's latest message clearly and accurately, using the CONVERSATION HISTORY when it is relevant.
+        Use short paragraphs, lists, or code blocks when they help.
+        Do not state specific university fees, dates, merit figures, or admission requirements from memory; suggest the user ask about them directly so you can check the documents.
 
         CONVERSATION HISTORY:
         {history_str}
@@ -50,7 +53,8 @@ def generate_node(state: AgentState):
         When the user compares universities, answer for each university separately and say when the context has no data for one of them.
         Use only facts written in the context. Do not add departments, campuses, fees, or requirements that the context does not state.
         Read the sentence about the exact program the user names; do not apply a statement about other programs to it.
-        If the context does not contain the answer, say that the documents do not cover it.
+        If the context does not contain the answer and the question asks for university-specific facts, say that the documents do not cover it.
+        If the question is general knowledge that the context does not cover, answer it from your own knowledge.
         The user question may include text read from an attached image. Treat that text as part of the question and you may describe it.
 
         TECHNICAL CONTEXT:

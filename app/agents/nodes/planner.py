@@ -8,62 +8,49 @@ from app.gateway import get_langchain_llm
 # Portkey-backed LLM: fallback + cache + retry — same .invoke() interface as ChatOpenAI
 llm = get_langchain_llm(feature="planner")
 
-# Matched at the start of a word, so "itu" does not fire inside "situation".
-_TECHNICAL_HINTS = (
+# University-specific terms only, so general questions ("explain machine learning")
+# are answered directly. Words must match whole; prefixes must start a word.
+_HINT_WORDS = (
     "uet",
     "itu",
-    "fast",
     "nuces",
     "lums",
     "comsats",
-    "cui",
-    "universit",
-    "compar",
-    "program",
-    "degree",
     "bs",
     "ms",
-    "m.sc",
     "msc",
-    "m.phil",
+    "m.sc",
     "mphil",
+    "m.phil",
     "phd",
-    "mba",
-    "master",
-    "bachelor",
-    "course",
-    "credit",
+    "fee",
+    "fees",
+    "ecat",
+    "hec",
+    "nceac",
+    "pseb",
+)
+_HINT_PREFIXES = (
+    "universit",
     "admission",
     "eligib",
     "merit",
-    "ecat",
-    "gat",
-    "nts",
     "entry test",
-    "fee",
     "tuition",
     "scholarship",
     "financial aid",
     "hostel",
     "campus",
-    "semester",
-    "thesis",
-    "hec",
-    "nceac",
-    "pec",
     "accredit",
-    "ranking",
-    "data science",
-    "computer science",
-    "software",
-    "artificial intelligence",
-    "machine learning",
-    "cyber",
     "it industry",
-    "pseb",
-    "career",
 )
-_HINT_PATTERN = re.compile(r"\b(?:" + "|".join(re.escape(h) for h in _TECHNICAL_HINTS) + r")")
+_HINT_PATTERN = re.compile(
+    r"\b(?:"
+    + "|".join(re.escape(w) for w in _HINT_WORDS)
+    + r")(?!\w)|\b(?:"
+    + "|".join(re.escape(p) for p in _HINT_PREFIXES)
+    + ")"
+)
 
 
 def _looks_technical(text: str) -> bool:
@@ -93,8 +80,8 @@ def planner_node(state: AgentState):
     "{user_message}"
 
     Task:
-    1. Respond with the single word CONVERSATIONAL only when the latest message is a greeting, a thank-you, or a question about the conversation itself, such as "what is my name" or "what did you just say".
-    2. If the latest message asks about universities (UET Lahore, ITU, FAST-NUCES, LUMS, COMSATS), comparing them, programs, courses, fees, admissions, entry tests, scholarships, campuses, HEC rules, accreditation, or Pakistan's IT industry and careers, output a short search query. Do this even when the conversation history already contains a greeting.
+    1. If the latest message asks about universities (UET Lahore, ITU, FAST-NUCES, LUMS, COMSATS), comparing them, their programs, courses, fees, admissions, entry tests, scholarships, campuses, HEC rules, accreditation, or Pakistan's IT industry, output a short search query. Do this even when the conversation history already contains a greeting.
+    2. Otherwise respond with the single word CONVERSATIONAL. This covers greetings, thank-yous, questions about the conversation itself, and general questions on any other topic, such as science, coding, math, writing, history, or everyday advice.
 
     Output ONLY the word CONVERSATIONAL or the search query. No explanation.
     """
