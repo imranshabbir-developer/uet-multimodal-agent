@@ -1,0 +1,26 @@
+Source: UET Lahore Postgraduate Prospectus for MS-2026-1, Department of Computer Science, MS Software Engineering section.
+
+The MS Software Engineering program at UET Lahore is 30 credit hours: 4 core courses worth 12 credits, 4 electives worth 12 credits, and a thesis worth 6 credits. Eligibility is a sixteen-year education terminal degree in Computing, or another terminal degree the postgraduate research committee judges suitable for Software Engineering.
+
+Core courses:
+CS-621 Requirement Engineering.
+CS-613 Software Quality Assurance.
+CS-606 Advanced Software Architecture.
+CS-627 Theory of Measurement in Software Engineering.
+
+Electives, select any four:
+CS-690 Software Engineering for AI Applications.
+CS-691 Component Based Software Engineering.
+CS-692 Advanced Formal Methods.
+CS-693 Advanced Human-Computer Interaction.
+CS-694 Agile Software Development Methods.
+CS-695 Empirical Software Engineering.
+CS-696 Advanced Software Project Management.
+CS-697 Software Risk Management.
+CS-698 Software Configuration Management.
+CS-699 Reliability Engineering.
+CS-615 Object Oriented Software Engineering.
+CS-611 Advanced Software Engineering.
+CS-625 Advanced Topic in Software Engineering.
+
+This software engineering list is separate from M.Sc. Data Science. Machine Learning for the Data Science degree is CS-643, not one of these software engineering cores.

@@ -1,0 +1,31 @@
+Source: UET Lahore Postgraduate Prospectus for MS-2026-1, Institute of Data Science section, published on the UET admissions site. Course codes below are copied from that prospectus. A separate Computer Science department page has used the same codes with two titles swapped, so this note follows the Fall 2026 prospectus.
+
+The M.Sc. Data Science program at the University of Engineering and Technology, Lahore, is offered by the Institute of Data Science. It is also listed for Main Campus Lahore and P6 Model Town on the MS-2026-1 admissions page. The program is 30 credit hours: 4 core courses worth 12 credits, 4 electives worth 12 credits, and a thesis worth 6 credits.
+
+Eligibility for M.Sc. Data Science: a sixteen-year education terminal degree in Computing, in any related domain, or another terminal degree the postgraduate research committee judges suitable for Data Science.
+
+Core courses, 3 credit hours each:
+CS-607 Statistical and Mathematical Methods for Data Science.
+CS-608 Advanced Techniques in Data Science.
+CS-643 Machine Learning.
+CS-610 Advanced Big Data Analytics.
+
+Electives, select any four, 3 credit hours each:
+CS-609 Research Methodologies.
+CS-634 Deep Learning.
+CS-638 Natural Language Processing.
+CS-646 Distributed Data Processing.
+CS-633 Advanced Information Retrieval System.
+CS-640 Knowledge Discovery in Database.
+CS-647 Internet of Things.
+CS-650 Reinforcement Learning.
+CS-648 Social Network Analysis.
+CS-649 Advanced Computer Vision.
+CS-652 Probabilistic Graphical Models.
+CS-653 Time Series Prediction.
+CS-654 Advanced Data Visualization.
+CS-751 Advanced Topics in Bioinformatics.
+
+A student in semester three of M.Sc. Data Science who has already covered the first two semesters would typically be choosing remaining electives and the thesis, not repeating the four cores. The prospectus does not assign these courses to a fixed semester number.
+
+Program aims from the prospectus: graduates apply data science to complex datasets, combine it with domain knowledge, and act with professional and ethical responsibility when collecting and using data.

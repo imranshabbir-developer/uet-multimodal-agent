@@ -1,0 +1,68 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+genv/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Environment variables
+.env
+
+# Local Vector Store
+index.faiss
+metadata.pkl
+qdrant_local/
+
+# Data
+DATA/noisy_data/*
+!DATA/noisy_data/README.txt
+processed_data/
+DATA_SUPERSEDED/
+
+# AWS deployment state written by the deploy scripts (account-specific)
+scripts/aws_deploy_state.sh
+scripts/aws_secret_arns.sh
+
+# IDEs
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+enterprise_env
+
+commands.md
+
+.logfire
+
+tenvv
+
+# Claude Code memory & session data
+.claude/
+
+# Logs
+*.log
+
+# Redis local dump
+dump.rdb

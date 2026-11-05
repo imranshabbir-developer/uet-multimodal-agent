@@ -1,0 +1,3 @@
+Classroom sample document. Invented noise. This file is not about Intel hardware.
+
+Huffman coding builds a tree from symbol frequencies and assigns short codes to common symbols. The classroom compression note uses the example string ABRACADABRA. It does not describe SR-IOV, autoscaling, or a work queue.

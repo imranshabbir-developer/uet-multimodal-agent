@@ -1,0 +1,28 @@
+# Packages required to run this project on a laptop without cloud API keys.
+# The full production list remains in requirements.txt.
+fastapi
+uvicorn[standard]
+pydantic>=2
+pydantic-settings
+python-dotenv
+requests
+tenacity
+logfire
+langchain
+langchain-openai
+langgraph
+qdrant-client
+fastembed
+streamlit
+prometheus-client
+prometheus-fastapi-instrumentator
+slowapi
+limits
+redis
+beautifulsoup4
+pypdf
+pytest
+httpx
+python-multipart
+pillow
+faster-whisper

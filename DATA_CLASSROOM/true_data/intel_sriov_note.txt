@@ -1,0 +1,5 @@
+Classroom sample document. Invented for the local demo. Topic: Intel SR-IOV.
+
+SR-IOV lets one physical Intel network card appear as several virtual functions. In the classroom lab the card exposes 4 virtual functions. Each virtual function can be given to a different Pod so that Pod sends packets without sharing the default bridge.
+
+The lab note says the driver name is iavf and the device plugin advertises the resource intel.com/sriov_net. A question about the classroom SR-IOV lab should mention 4 virtual functions and the resource name intel.com/sriov_net.
