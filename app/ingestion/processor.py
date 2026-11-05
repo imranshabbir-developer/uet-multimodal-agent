@@ -118,6 +118,27 @@ def process_directory(dir_path: str, source_type: str):
             process_file(os.path.join(dir_path, filename), filename, source_type)
 
 
+def _delete_all_points(collection: str) -> None:
+    """Remove every point. Local Qdrant on Windows can't delete the open storage file in
+    delete_collection (it ignores the error), so old points would come back on recreate."""
+    offset = None
+    while True:
+        records, offset = qdrant_client.scroll(
+            collection_name=collection,
+            limit=256,
+            offset=offset,
+            with_payload=False,
+            with_vectors=False,
+        )
+        if records:
+            qdrant_client.delete(
+                collection_name=collection,
+                points_selector=models.PointIdsList(points=[r.id for r in records]),
+            )
+        if offset is None:
+            break
+
+
 def run_universal_ingestion(base_dir: str, explicit_source_type: str = None, wipe: bool = False):
     """
     Scan base_dir, map sub-folders to source types, and ingest all documents.
@@ -128,6 +149,7 @@ def run_universal_ingestion(base_dir: str, explicit_source_type: str = None, wip
         if wipe:
             with logfire.span("Wiping Collection"):
                 if qdrant_client.collection_exists(settings.QDRANT_COLLECTION):
+                    _delete_all_points(settings.QDRANT_COLLECTION)
                     qdrant_client.delete_collection(settings.QDRANT_COLLECTION)
                     logfire.info(f"Collection '{settings.QDRANT_COLLECTION}' deleted.")
 
