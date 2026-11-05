@@ -1,3 +1,0 @@
-Classroom sample document. Invented noise. This file is not about Kubernetes.
-
-Quicksort picks a pivot, partitions the list, and sorts the two sides. The classroom sorting notebook uses a pivot at the middle index. Average time is proportional to n log n. This note never mentions Pods, Redis, or network cards.

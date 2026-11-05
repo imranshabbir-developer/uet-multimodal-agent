@@ -1,7 +1,0 @@
-Classroom sample document. Invented for the local demo. Topic: Kubernetes work queue.
-
-A classroom Kubernetes work queue uses Redis as the task list. Each message in Redis is one unit of work. A Job starts several worker Pods. When a worker Pod starts, it reads one message from Redis, processes that message, then reads the next message until the queue is empty.
-
-The sample setup has three steps. First, start a single Redis instance to hold the queue. Second, create the queue and push the task messages into it. Third, start a Kubernetes Job whose container image knows how to pop a message and do the work.
-
-Students can ask: how does the classroom Redis work queue hand out tasks? The answer is that Redis stores the messages, and each worker Pod takes one message at a time.

@@ -1,3 +1,5 @@
+import re
+
 import logfire
 
 from app.agents.state import AgentState
@@ -6,37 +8,66 @@ from app.gateway import get_langchain_llm
 # Portkey-backed LLM: fallback + cache + retry — same .invoke() interface as ChatOpenAI
 llm = get_langchain_llm(feature="planner")
 
+# Matched at the start of a word, so "itu" does not fire inside "situation".
 _TECHNICAL_HINTS = (
-    "kubernetes",
-    "redis",
-    "pod",
-    "intel",
-    "sriov",
-    "sr-iov",
-    "autoscal",
-    "queue",
-    "worker",
-    "cpu",
-    "network",
     "uet",
-    "data science",
-    "course",
-    "fee",
-    "tuition",
+    "itu",
+    "fast",
+    "nuces",
+    "lums",
+    "comsats",
+    "cui",
+    "universit",
+    "compar",
+    "program",
+    "degree",
+    "bs",
+    "ms",
     "m.sc",
     "msc",
     "m.phil",
+    "mphil",
+    "phd",
+    "mba",
+    "master",
+    "bachelor",
+    "course",
+    "credit",
     "admission",
+    "eligib",
+    "merit",
+    "ecat",
+    "gat",
+    "nts",
+    "entry test",
+    "fee",
+    "tuition",
+    "scholarship",
+    "financial aid",
+    "hostel",
     "campus",
     "semester",
     "thesis",
+    "hec",
+    "nceac",
+    "pec",
+    "accredit",
+    "ranking",
+    "data science",
+    "computer science",
+    "software",
+    "artificial intelligence",
     "machine learning",
+    "cyber",
+    "it industry",
+    "pseb",
+    "career",
 )
+_HINT_PATTERN = re.compile(r"\b(?:" + "|".join(re.escape(h) for h in _TECHNICAL_HINTS) + r")")
 
 
 def _looks_technical(text: str) -> bool:
-    lowered = text.lower()
-    return any(hint in lowered for hint in _TECHNICAL_HINTS)
+    return bool(_HINT_PATTERN.search(text.lower()))
 
 
 def planner_node(state: AgentState):
@@ -63,7 +94,7 @@ def planner_node(state: AgentState):
 
     Task:
     1. Respond with the single word CONVERSATIONAL only when the latest message is a greeting, a thank-you, or a question about the conversation itself, such as "what is my name" or "what did you just say".
-    2. If the latest message asks about Kubernetes, Redis, Pods, Jobs, Intel, SR-IOV, networking, UET, MS or M.Sc. programs, courses, fees, or admissions, output a short search query. Do this even when the conversation history already contains a greeting.
+    2. If the latest message asks about universities (UET Lahore, ITU, FAST-NUCES, LUMS, COMSATS), comparing them, programs, courses, fees, admissions, entry tests, scholarships, campuses, HEC rules, accreditation, or Pakistan's IT industry and careers, output a short search query. Do this even when the conversation history already contains a greeting.
 
     Output ONLY the word CONVERSATIONAL or the search query. No explanation.
     """

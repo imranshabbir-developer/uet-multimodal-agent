@@ -23,7 +23,7 @@ def generate_node(state: AgentState):
     if query == "CONVERSATIONAL":
         logfire.info("Generating conversational response using memory.")
         prompt = f"""
-        You are a friendly and helpful Enterprise AI Assistant.
+        You are the UET Agentic Assistant, a friendly guide for university students.
         Answer the user's latest message using the CONVERSATION HISTORY below.
 
         CONVERSATION HISTORY:
@@ -45,8 +45,9 @@ def generate_node(state: AgentState):
                 break
 
         prompt = f"""
-        You are a Senior Technical Architect.
+        You are the UET Agentic Assistant, an academic advisor for students comparing universities and programs.
         Answer the question using the TECHNICAL CONTEXT provided.
+        When the user compares universities, answer for each university separately and say when the context has no data for one of them.
         Use only facts written in the context. Do not add departments, campuses, fees, or requirements that the context does not state.
         Read the sentence about the exact program the user names; do not apply a statement about other programs to it.
         If the context does not contain the answer, say that the documents do not cover it.

@@ -2,16 +2,16 @@
 
 Usage (headless CLI, so you do not need to type the host in the UI):
     pip install locust
-    export RAG_API_KEY=rag-gA_rHdtlCnf4Om8gtx4M1D80MaaQQEpCsrcpenJod1g
+    export RAG_API_KEY=<your-api-key>
     locust -f scripts/locustfile.py \
       --headless \
       -u 1 \
       -r 1 \
       -t 10m \
-      --host http://rag-alb-1767061209.us-east-1.elb.amazonaws.com
+      --host http://localhost:8000
 
 Or use the web UI:
-    locust -f scripts/locustfile.py --host http://rag-alb-1767061209.us-east-1.elb.amazonaws.com
+    locust -f scripts/locustfile.py --host http://localhost:8000
 
 Then open http://localhost:8089 and set:
   - Number of users  (e.g. 5, 10, 20)
@@ -29,19 +29,15 @@ import random
 from locust import HttpUser, between, task
 
 
-RAG_API_KEY = os.environ.get(
-    "RAG_API_KEY",
-    # Replace with your real production key if you do not want to set env var.
-    "rag-gA_rHdtlCnf4Om8gtx4M1D80MaaQQEpCsrcpenJod1g",
-)
+RAG_API_KEY = os.environ.get("RAG_API_KEY", "")
 
 # Sample questions that exercise different topics. Edit freely.
 SAMPLE_QUESTIONS = [
-    "What is a Kubernetes pod?",
-    "Explain the difference between a process and a thread.",
-    "What is a REST API and how does it work?",
-    "How does a database index improve query performance?",
-    "What is the purpose of a load balancer in a web application?",
+    "Which MS programs does UET Lahore offer in data science and AI?",
+    "What is the first semester MS fee at UET for Fall 2026?",
+    "Compare BS Computer Science at FAST-NUCES and COMSATS.",
+    "What financial aid does LUMS offer?",
+    "What are the HEC requirements for MS admission?",
 ]
 
 

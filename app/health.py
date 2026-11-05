@@ -1,4 +1,4 @@
-"""Health and readiness checks for the Enterprise RAG API."""
+"""Health and readiness checks for the UET Agentic Assistant API."""
 
 import logfire
 from fastapi import APIRouter, Request

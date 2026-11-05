@@ -16,7 +16,7 @@ except Exception:
 
 # --- PAGE CONFIG ---
 st.set_page_config(
-    page_title="Enterprise Agentic RAG",
+    page_title="UET Agentic Assistant",
     page_icon="🤖",
     layout="wide",
 )
@@ -51,7 +51,7 @@ with st.sidebar:
         st.rerun()
 
 # --- MAIN CHAT ---
-st.title("🤖 Enterprise Agentic Assistant")
+st.title("🤖 UET Agentic Assistant")
 
 # Display history
 for message in st.session_state.messages:

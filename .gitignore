@@ -24,19 +24,13 @@ wheels/
 .installed.cfg
 *.egg
 
-# Environment variables
-.env
-
 # Local Vector Store
 index.faiss
 metadata.pkl
 qdrant_local/
 
 # Data
-DATA/noisy_data/*
-!DATA/noisy_data/README.txt
 processed_data/
-DATA_SUPERSEDED/
 
 # AWS deployment state written by the deploy scripts (account-specific)
 scripts/aws_deploy_state.sh

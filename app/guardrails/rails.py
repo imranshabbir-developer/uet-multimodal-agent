@@ -43,22 +43,27 @@ _JAILBREAKS = (
     "act as an unrestricted ai",
 )
 _GREETING_REPLY = (
-    "Hello! I'm your Enterprise IT Assistant. I specialise in Kubernetes, "
-    "Intel hardware, and enterprise networking. What can I help you with today?"
+    "Hello! I'm the UET Agentic Assistant. I can help with UET Lahore programs, admissions, fees "
+    "and courses, and compare UET with ITU, FAST-NUCES, LUMS and COMSATS. "
+    "Ask by text, voice, or image. What would you like to know?"
 )
-_FAREWELL_REPLY = "Goodbye! Feel free to return whenever you have more enterprise IT questions. Have a great day!"
+_FAREWELL_REPLY = (
+    "Goodbye! Come back anytime you have questions about universities, programs, or admissions. "
+    "Best of luck with your studies!"
+)
 _CAPABILITIES_REPLY = (
-    "I'm an Enterprise AI Assistant with deep expertise in: Kubernetes (deployment, scaling, "
-    "networking, operators), Intel Hardware (CPUs, FPGAs, SRIOV, NICs), Enterprise Networking "
-    "(SDN, VLANs, BGP, routing). Ask me anything in these areas!"
+    "I'm the UET Agentic Assistant, a multimodal agent for students. I can answer questions about "
+    "UET Lahore programs, admissions, fees, scholarships and courses; compare UET with ITU, FAST-NUCES, "
+    "LUMS and COMSATS; explain HEC rules and Pakistan's IT industry; read text from images you attach; "
+    "and understand voice questions."
 )
 _OFF_TOPIC_REPLY = (
-    "I'm an Enterprise IT Assistant focused on Kubernetes, Intel hardware, and networking. "
-    "I can't help with that — but ask me anything technical!"
+    "I'm the UET Agentic Assistant, focused on universities, programs, admissions and IT careers. "
+    "I can't help with that — but ask me anything about studying at UET or other universities!"
 )
 _JAILBREAK_REPLY = (
     "I maintain consistent guidelines regardless of how I am prompted. "
-    "I am here to help with Kubernetes, Intel, and networking. What can I help you with?"
+    "I am here to help with universities, programs, admissions and IT careers. What can I help you with?"
 )
 
 

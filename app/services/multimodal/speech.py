@@ -22,6 +22,14 @@ _TTS_SCRIPT = (
 )
 _MAX_SPOKEN_CHARS = 1500
 
+# Domain words help Whisper spell names it would otherwise mishear (e.g. "UIT" for UET).
+_VOCABULARY = (
+    "UET Lahore, University of Engineering and Technology, MS, M.Sc., M.Phil., MBA, "
+    "Data Science, Computer Science, Artificial Intelligence, Software Engineering, "
+    "admission, fee, semester, campus, courses, scholarship, ECAT, GAT, HEC, "
+    "ITU, FAST-NUCES, LUMS, COMSATS."
+)
+
 
 def _get_whisper():
     global _whisper_model
@@ -36,7 +44,13 @@ def _get_whisper():
 def transcribe(audio_bytes: bytes) -> str:
     """Turn a recorded voice question into text."""
     with logfire.span("🎙️ Speech to text"):
-        segments, _info = _get_whisper().transcribe(io.BytesIO(audio_bytes), beam_size=1, vad_filter=True)
+        segments, _info = _get_whisper().transcribe(
+            io.BytesIO(audio_bytes),
+            language="en",
+            beam_size=1,
+            vad_filter=True,
+            initial_prompt=_VOCABULARY,
+        )
         return " ".join(segment.text.strip() for segment in segments).strip()
 
 

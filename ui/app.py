@@ -1,3 +1,5 @@
+import base64
+import html
 import os
 import time
 import uuid
@@ -94,7 +96,7 @@ st.markdown(
         padding-top: 1.4rem;
     }
 
-    .side-brand, .hero-card {
+    .side-brand {
         position: relative;
         z-index: 1;
     }
@@ -118,7 +120,7 @@ st.markdown(
         box-shadow: 0 10px 24px rgba(37, 99, 235, 0.28);
     }
 
-    .side-title, .hero-card h1 {
+    .side-title {
         margin: 0;
         color: var(--ink);
         letter-spacing: -0.03em;
@@ -129,7 +131,7 @@ st.markdown(
         font-weight: 700;
     }
 
-    .side-sub, .hero-kicker, .hero-card p {
+    .side-sub {
         color: var(--muted);
     }
 
@@ -160,61 +162,55 @@ st.markdown(
         filter: brightness(1.05);
     }
 
-    .hero-card {
-        margin: 0.4rem 0 1.2rem;
-        padding: 1.5rem 1.6rem 1.35rem;
-        border-radius: 24px;
-        background: rgba(255, 255, 255, 0.82);
-        border: 1px solid rgba(255, 255, 255, 0.9);
-        box-shadow: 0 18px 50px rgba(37, 99, 235, 0.1);
-        overflow: hidden;
+    .welcome {
+        margin: 16vh auto 2rem;
+        max-width: 720px;
+        text-align: center;
     }
 
-    .hero-card::after {
-        content: "";
-        position: absolute;
-        left: 0;
-        right: 0;
-        top: 0;
-        height: 4px;
-        background: var(--gradient);
+    .welcome-kicker {
+        font-size: clamp(1.4rem, 3.2vw, 1.9rem);
+        font-weight: 500;
+        color: var(--muted);
+        letter-spacing: -0.01em;
     }
 
-    .hero-kicker {
-        font-size: 0.78rem;
+    .welcome .welcome-title {
+        margin: 0.1rem 0 0.8rem;
+        padding: 0;
+        font-size: clamp(2rem, 5.2vw, 3rem);
         font-weight: 700;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
+        line-height: 1.12;
+        letter-spacing: -0.035em;
         background: var(--gradient);
         -webkit-background-clip: text;
         background-clip: text;
         color: transparent;
     }
 
-    .hero-card h1 {
-        font-size: clamp(1.45rem, 4.2vw, 2.15rem);
-        font-weight: 700;
-        line-height: 1.15;
-        margin: 0.35rem 0 0.35rem;
-    }
-
-    .hero-credit {
-        margin: 0 0 0.7rem;
-        font-size: 0.95rem;
-        line-height: 1.45;
-        font-weight: 500;
+    .welcome-sub {
+        margin: 0 auto;
+        max-width: 560px;
+        font-size: 1rem;
         color: var(--muted);
     }
 
-    .hero-card p {
-        margin: 0;
-        font-size: 1.02rem;
+    .welcome-modes {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 1.1rem;
     }
 
-    .hero-card p.hero-credit {
-        font-size: 0.95rem;
-        color: #0f2744;
-        font-weight: 600;
+    .welcome-modes span {
+        padding: 0.3rem 0.8rem;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.8);
+        color: #334155;
+        font-size: 0.85rem;
+        font-weight: 500;
     }
 
     @media (max-width: 768px) {
@@ -223,49 +219,13 @@ st.markdown(
             padding-right: 0.75rem;
         }
 
-        .hero-card {
-            margin: 0.2rem 0 0.9rem;
-            padding: 1.15rem 1rem 1rem;
-            border-radius: 18px;
-        }
-
-        .hero-kicker {
-            font-size: 0.68rem;
-            letter-spacing: 0.08em;
-        }
-
-        .hero-card p {
-            font-size: 0.95rem;
-        }
-
-        .hero-card p.hero-credit {
-            font-size: 0.88rem;
-            color: #0f2744;
-        }
-
-        .prompt-chip {
-            font-size: 0.78rem;
+        .welcome {
+            margin-top: 8vh;
         }
 
         [data-testid="stChatMessage"] {
             border-radius: 14px;
         }
-    }
-
-    .prompt-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-        margin-top: 1rem;
-    }
-
-    .prompt-chip {
-        padding: 0.4rem 0.75rem;
-        border-radius: 999px;
-        background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(6, 182, 212, 0.12));
-        color: #1d4ed8;
-        font-size: 0.84rem;
-        font-weight: 600;
     }
 
     [data-testid="stChatMessage"] {
@@ -306,6 +266,197 @@ st.markdown(
         border: 1px solid var(--line);
         border-radius: 14px;
     }
+
+    .block-container {
+        padding-top: 2.6rem;
+    }
+
+    /* --- Sidebar: quiet, ChatGPT/Claude-style layout --- */
+    [data-testid="stSidebar"] > div:first-child {
+        padding-top: 0.3rem;
+    }
+
+    [data-testid="stSidebarHeader"] {
+        height: 2.75rem;
+    }
+
+    [data-testid="stSidebarUserContent"] {
+        padding-top: 0;
+    }
+
+    [data-testid="stSidebar"] [data-testid^="stBaseButton-"] > div {
+        justify-content: flex-start;
+        width: 100%;
+    }
+
+    .side-brand.with-logo {
+        justify-content: center;
+        gap: 0.85rem;
+        margin: -1rem 0 0.9rem;
+        padding: 0 0.15rem 1rem;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .side-logo {
+        width: 66px;
+        height: 66px;
+        object-fit: contain;
+        flex-shrink: 0;
+        filter: drop-shadow(0 4px 10px rgba(15, 39, 68, 0.14));
+    }
+
+    .side-brand.with-logo .side-title {
+        font-size: 1.15rem;
+        letter-spacing: -0.01em;
+        line-height: 1.2;
+    }
+
+    .side-brand.with-logo .side-sub {
+        font-size: 0.82rem;
+        margin-top: 0.1rem;
+    }
+
+    .side-label {
+        margin: 1rem 0 0.2rem 0.6rem;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        color: #475569;
+    }
+
+    [data-testid="stSidebar"] [data-testid="stBaseButton-secondary"] {
+        justify-content: flex-start;
+        min-height: 2.5rem;
+        padding: 0 0.8rem;
+        background: white;
+        border: 1px solid rgba(15, 39, 68, 0.12);
+        border-radius: 10px;
+        color: var(--ink);
+        font-size: 0.9rem;
+        font-weight: 500;
+        box-shadow: 0 1px 2px rgba(15, 39, 68, 0.05);
+    }
+
+    [data-testid="stSidebar"] [data-testid="stBaseButton-secondary"]:hover {
+        background: #f8fbff;
+        border-color: rgba(37, 99, 235, 0.35);
+        color: var(--ink);
+    }
+
+    [data-testid="stSidebar"] [data-testid="stBaseButton-tertiary"] {
+        justify-content: flex-start;
+        min-height: 2.1rem;
+        padding: 0.35rem 0.6rem;
+        border-radius: 8px;
+        color: #1e293b;
+        font-size: 0.9rem;
+        font-weight: 500;
+        text-align: left;
+    }
+
+    [data-testid="stSidebar"] [data-testid="stBaseButton-tertiary"]:hover {
+        background: rgba(37, 99, 235, 0.08);
+        color: var(--blue);
+    }
+
+    [data-testid="stSidebar"] [data-testid="stBaseButton-tertiary"] p {
+        font-size: 0.9rem;
+    }
+
+    [data-testid="stSidebar"] [data-testid="stBaseButton-tertiary"] [data-testid="stIconMaterial"] {
+        color: var(--blue);
+    }
+
+    .side-recent, .side-empty {
+        padding: 0.3rem 0.6rem;
+        font-size: 0.85rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .side-recent {
+        color: #475569;
+    }
+
+    .side-empty {
+        color: #94a3b8;
+        font-size: 0.8rem;
+    }
+
+    [data-testid="stSidebar"] [data-testid="stCheckbox"] {
+        padding-left: 0.6rem;
+    }
+
+    [data-testid="stSidebar"] [data-testid="stCheckbox"] p {
+        font-size: 0.875rem;
+        color: #334155;
+    }
+
+    .side-foot {
+        display: grid;
+        gap: 0.45rem;
+        margin-top: 1.2rem;
+        padding: 0.9rem 0.6rem 0;
+        border-top: 1px solid var(--line);
+        font-size: 0.78rem;
+        color: #64748b;
+    }
+
+    .side-foot .dot {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        margin-right: 0.5rem;
+        border-radius: 50%;
+        background: #f59e0b;
+    }
+
+    .side-foot .dot.ok {
+        background: #10b981;
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+    }
+
+    .side-foot .dot.idle {
+        background: #94a3b8;
+    }
+
+    .side-credit {
+        margin-top: 1rem;
+        padding: 0.85rem 0.9rem;
+        border-radius: 12px;
+        background: linear-gradient(135deg, rgba(37, 99, 235, 0.07), rgba(6, 182, 212, 0.09));
+        border: 1px solid var(--line);
+        line-height: 1.4;
+    }
+
+    .side-credit-label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #64748b;
+    }
+
+    .side-credit-name {
+        margin-top: 0.2rem;
+        font-size: 0.86rem;
+        font-weight: 700;
+        color: var(--ink);
+    }
+
+    .side-credit-id {
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: var(--blue);
+    }
+
+    @media (max-width: 768px) {
+        .block-container {
+            padding-top: 2.2rem;
+        }
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -326,46 +477,114 @@ if "messages" not in st.session_state:
 
 
 # --- SIDEBAR ---
+LOGO_PATH = os.path.join(os.path.dirname(__file__), "..", "uet_logo.webp")
+
+EXPLORE_UET = [
+    (":material/school:", "MS programs in Data Science & AI", "Which MS programs does UET Lahore offer in data science and AI, and at which campuses?"),
+    (":material/menu_book:", "M.Sc. Data Science courses", "What are the core courses of M.Sc. Data Science at UET?"),
+    (":material/how_to_reg:", "Admissions & entry test", "How do I get admission to UET Lahore, and which entry test is required?"),
+    (":material/payments:", "Fees & scholarships", "What is the first semester MS fee at UET for Fall 2026, and which scholarships are available?"),
+]
+
+COMPARE_UNIVERSITIES = [
+    (":material/compare_arrows:", "UET vs FAST vs LUMS for CS", "Compare BS Computer Science at UET, FAST-NUCES and LUMS: fees, entry test and duration."),
+    (":material/balance:", "ITU vs COMSATS for AI", "Compare the AI and Data Science programs at ITU and COMSATS."),
+    (":material/work:", "IT careers in Pakistan", "What does Pakistan's IT industry look like for computer science graduates?"),
+]
+
+
+@st.cache_data
+def _logo_data_uri(path: str) -> str:
+    try:
+        with open(path, "rb") as f:
+            return "data:image/webp;base64," + base64.b64encode(f.read()).decode()
+    except OSError:
+        return ""
+
+
+def _render_recent(slot) -> None:
+    questions = [m["content"] for m in st.session_state.messages if m["role"] == "user"]
+    with slot.container(gap=None):
+        if not questions:
+            st.markdown('<div class="side-empty">Your questions will appear here.</div>', unsafe_allow_html=True)
+            return
+        for question in reversed(questions[-5:]):
+            first_line = question.split("\n")[0].removeprefix("🎙️ ").strip()
+            st.markdown(
+                f'<div class="side-recent" title="{html.escape(first_line)}">{html.escape(first_line)}</div>',
+                unsafe_allow_html=True,
+            )
+
+
 with st.sidebar:
+    logo_uri = _logo_data_uri(LOGO_PATH)
+    logo_html = f'<img class="side-logo" src="{logo_uri}" alt="UET Lahore logo">' if logo_uri else '<div class="mark">AI</div>'
     st.markdown(
-        """
-        <div class="side-brand">
-            <div class="mark">AI</div>
+        f"""
+        <div class="side-brand with-logo">
+            {logo_html}
             <div>
-                <div class="side-title">Agent OS</div>
-                <div class="side-sub">Classroom document agent</div>
+                <div class="side-title">UET Lahore</div>
+                <div class="side-sub">Agentic AI Assistant</div>
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
-    st.success(f"Logfire: {LOGFIRE_STATUS}")
-    st.info(f"Memory ID: {st.session_state.session_id[:8]}")
-    speak_replies = st.toggle("🔊 Read answers aloud", value=False)
 
-    if st.button("🗑️ Clear History & Memory", width="stretch", type="primary"):
+    if st.button("New chat", icon=":material/edit_square:", width="stretch", type="secondary"):
         logfire.warn(f"🗑️ Memory Wipe Triggered for session: {st.session_state.session_id}")
         st.session_state.messages = []
         st.session_state.session_id = str(uuid.uuid4())
         st.rerun()
 
-# --- MAIN CHAT ---
-st.markdown(
-    """
-    <div class="hero-card">
-        <div class="hero-kicker">Live classroom demo</div>
-        <h1>UET Agentic Assistant</h1>
-        <p class="hero-credit">Designed &amp; Developed By:<br>(MUHAMMAD IMRAN SHABBIR)<br>2025-MSDS-102</p>
-        <p>Type a question, record your voice, or attach an image. The agent decides whether to search the notes, then answers from what it finds.</p>
-        <div class="prompt-row">
-            <span class="prompt-chip">Data Science courses</span>
-            <span class="prompt-chip">MS fees</span>
-            <span class="prompt-chip">Redis work queue</span>
+    for section, prompts in (("Explore UET", EXPLORE_UET), ("Compare universities", COMPARE_UNIVERSITIES)):
+        st.markdown(f'<div class="side-label">{section}</div>', unsafe_allow_html=True)
+        with st.container(gap=None):
+            for icon, label, question in prompts:
+                if st.button(label, icon=icon, key=f"suggest_{label}", type="tertiary", width="stretch"):
+                    st.session_state.pending_prompt = question
+
+    st.markdown('<div class="side-label">Recent</div>', unsafe_allow_html=True)
+    recent_slot = st.empty()
+    _render_recent(recent_slot)
+
+    st.markdown('<div class="side-label">Settings</div>', unsafe_allow_html=True)
+    speak_replies = st.toggle("Read answers aloud", value=False)
+
+    tracing_dot = "ok" if LOGFIRE_STATUS.startswith("Connected") else "idle"
+    st.markdown(
+        f"""
+        <div class="side-foot">
+            <div><span class="dot {tracing_dot}"></span>Logfire · {html.escape(LOGFIRE_STATUS)}</div>
+            <div><span class="dot ok"></span>Session · {st.session_state.session_id[:8]}</div>
         </div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
+        <div class="side-credit">
+            <div class="side-credit-label">Designed &amp; Developed By</div>
+            <div class="side-credit-name">MUHAMMAD IMRAN SHABBIR</div>
+            <div class="side-credit-id">2025-MSDS-102</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+# --- MAIN CHAT ---
+# Shown only on an empty chat, like ChatGPT and Claude.
+welcome_slot = st.empty()
+if not st.session_state.messages:
+    welcome_slot.markdown(
+        """
+        <div class="welcome">
+            <div class="welcome-kicker">Welcome to</div>
+            <h1 class="welcome-title">UET Agentic Assistant</h1>
+            <p class="welcome-sub">Ask about programs, admissions, fees and courses, or compare UET with ITU, FAST, LUMS and COMSATS.</p>
+            <div class="welcome-modes">
+                <span>💬 Type</span><span>🎙️ Speak</span><span>🖼️ Show an image</span>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 # Display history
@@ -407,10 +626,11 @@ def _read_image(image_file, question: str) -> str:
 
 # Chat Input: text, an attached image, or a voice recording.
 chat_value = st.chat_input(
-    "Ask about your documentation...",
+    "Ask about universities, programs, fees…",
     accept_file=True,
     file_type=["png", "jpg", "jpeg", "webp"],
     accept_audio=True,
+    submit_mode="disable",
 )
 prompt, attached_image, from_voice = None, None, False
 if chat_value:
@@ -426,14 +646,18 @@ if chat_value:
             st.error(f"Could not understand the voice recording: {e}")
     if attached_image is not None and not prompt:
         prompt = "What does this image show?"
+if not prompt and st.session_state.get("pending_prompt"):
+    prompt = st.session_state.pop("pending_prompt")
 
 if prompt:
+    welcome_slot.empty()
     # START TRACE: User Interaction
     with logfire.span("💬 User Chat Interaction", user_query=prompt, session_id=st.session_state.session_id):
         shown_prompt = f"🎙️ {prompt}" if from_voice else prompt
         if attached_image is not None:
             shown_prompt += f"\n\n🖼️ *Image attached: {attached_image.name}*"
         st.session_state.messages.append({"role": "user", "content": shown_prompt})
+        _render_recent(recent_slot)
         with st.chat_message("user", avatar=USER_AVATAR):
             st.markdown(shown_prompt)
             if attached_image is not None:
@@ -461,9 +685,8 @@ if prompt:
                             "Content-Type": "application/json",
                             "Authorization": f"Bearer {os.getenv('RAG_API_KEY', '')}",
                         }
-                        # First guardrails invocation can be slow as NeMo downloads
-                        # configs/models; allow up to 3 minutes.
-                        response = requests.post(url, json=payload, headers=headers, timeout=180)
+                        # A local CPU model can take several minutes per answer; allow up to 10 minutes.
+                        response = requests.post(url, json=payload, headers=headers, timeout=600)
                         data = response.json()
 
                     # Guardrails can block synchronously.
@@ -515,6 +738,11 @@ if prompt:
                                 preview = source[:100].replace("\n", " ") + "..."
                                 with st.expander(f"Chunk {i + 1}: {preview}"):
                                     st.info(source)
+                except requests.Timeout:
+                    logfire.error("❌ UI-Backend request timed out.")
+                    status.update(label="⏱️ The agent took too long", state="error")
+                    st.error("The agent did not answer within 10 minutes. Please ask again.")
+                    st.stop()
                 except Exception as e:
                     logfire.error(f"❌ UI-Backend Connection Failed: {e}")
                     status.update(label="❌ Connection Failed", state="error")

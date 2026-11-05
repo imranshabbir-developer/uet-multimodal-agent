@@ -168,7 +168,7 @@ def rate_limit(times: int = None, seconds: int = None):
 
 
 # Initialize FastAPI
-app = FastAPI(title="Enterprise Agentic RAG API")
+app = FastAPI(title="UET Agentic Assistant API")
 app.include_router(health_router)
 
 # Expose Prometheus metrics at /metrics with default request instrumentation.
@@ -206,7 +206,7 @@ class SpeakRequest(BaseModel):
 
 @app.get("/")
 def home():
-    return {"message": "Enterprise LangGraph RAG API is live."}
+    return {"message": "UET Agentic Assistant API is live."}
 
 
 @app.get("/graph")

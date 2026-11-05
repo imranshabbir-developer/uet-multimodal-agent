@@ -2,9 +2,24 @@
 
 Designed & developed by **Muhammad Imran Shabbir** (2025-MSDS-102), MS Data Science, UET Lahore.
 
-Ask by text, voice, or image. Answers come from the indexed documents, including UET Lahore master's program, fee, and course data.
+Ask by text, voice, or image. Answers come from the indexed university documents: UET Lahore programs, admissions, fees and courses, with comparison data for ITU, FAST-NUCES, LUMS and COMSATS, plus Pakistan IT industry and HEC information.
 
-A production-grade, enterprise-level RAG system built with **LangGraph**, **Portkey LLM Gateway**, **OpenAI**, and **Jina AI Embeddings/Reranker**. The system distinguishes between technical "True Data" and random "Noisy Data" using semantic re-ranking, history-aware planning, and NeMo Guardrails for input/output safety.
+A production-grade, enterprise-level RAG system built with **LangGraph**, **Portkey LLM Gateway**, **OpenAI**, and **Jina AI Embeddings/Reranker**. It uses semantic re-ranking, history-aware planning, and NeMo Guardrails for input/output safety. Locally it runs on Ollama, fastembed and an on-disk Qdrant store.
+
+## Quick start on a new Windows laptop
+
+1. Install [Python 3.11](https://www.python.org/downloads/release/python-3119/) and [Ollama](https://ollama.com/download).
+2. Clone the repo and open PowerShell in the project folder.
+3. One-time setup (creates `.venv`, installs packages, downloads the chat and vision models, builds the knowledge base):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\setup_local.ps1
+   ```
+4. Start the API and the chat UI, then open http://localhost:8501:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\run_local.ps1
+   ```
+
+The first run needs internet: it downloads about 5 GB of Ollama models, the embedding model, and the Whisper voice model. The first image question can take a few minutes while the vision model loads. After editing files in `DATA_CLASSROOM/`, run `.\.venv\Scripts\python.exe -m app.ingestion.processor DATA_CLASSROOM --wipe` with the API stopped.
 
 ## Key Features
 
@@ -60,7 +75,7 @@ graph TD
 ├── ui/                  # Streamlit chat interface with reasoning step transparency
 ├── processed_data/      # Auto-generated — parsed & chunked JSON output per document
 ├── DOCS/                # Architectural and operational guides
-├── DATA/                # Sample datasets (True vs Noisy documentation)
+├── DATA_CLASSROOM/      # University knowledge base (UET, ITU, FAST, LUMS, COMSATS, Pakistan IT)
 ├── Dockerfile           # Container definition (retained for reference)
 └── requirements.txt     # Pinned dependencies
 ```
@@ -136,10 +151,10 @@ BACKEND_URL = "http://localhost:8000"
 
 ### 3. Run data ingestion
 
-Parses all documents in `DATA/`, chunks them, saves metadata to `processed_data/`, and indexes vectors into Qdrant.
+Parses all documents in `DATA_CLASSROOM/`, chunks them, saves metadata to `processed_data/`, and indexes vectors into Qdrant.
 
 ```powershell
-python -m app.ingestion.processor DATA --wipe
+python -m app.ingestion.processor DATA_CLASSROOM --wipe
 ```
 
 > Pass `--wipe` to drop and recreate the Qdrant collection. Omit it to append to an existing collection.
@@ -166,7 +181,7 @@ streamlit run ui/app.py
 ```powershell
 curl -X POST "http://localhost:8000/query" `
   -H "Content-Type: application/json" `
-  -d '{"q": "How do I start Redis for a Kubernetes work queue?", "thread_id": "user-1"}'
+  -d '{"q": "What is the first semester MS fee at UET Lahore?", "thread_id": "user-1"}'
 
 # Response: {"question": "...", "answer": "...", "thought_process": [...], "status": "...", "sources": [...]}
 ```
@@ -195,4 +210,4 @@ pytest tests/
 
 ---
 
-*Built for High-Scale Enterprise Document Intelligence.*
+*Built for students exploring universities and programs in Pakistan.*

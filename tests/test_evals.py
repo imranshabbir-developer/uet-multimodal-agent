@@ -25,7 +25,7 @@ compute_guardrails_metrics = guardrails_mod.compute_guardrails_metrics
 
 
 def test_detect_tool_maps_thought_process():
-    assert detect_tool(["Intent: Technical", "Search Term: Redis"]) == "retrieve_documents"
+    assert detect_tool(["Intent: Technical", "Search Term: UET MS fee"]) == "retrieve_documents"
     assert detect_tool(["Intent: Conversational/Memory"]) == "direct_answer"
     assert detect_tool(["Intent: Guardrails Fired"]) == "guardrails"
     assert detect_tool([]) == "unknown"
@@ -37,8 +37,8 @@ def test_run_pipeline_populates_actual_response():
         "rag_samples": [
             {
                 "id": 1,
-                "question": "What is Redis?",
-                "reference": "Redis is a data store.",
+                "question": "What is the UET MS fee?",
+                "reference": "The first semester fee is 104,540 rupees.",
                 "relevant_contexts": ["ctx1"],
                 "expected_tools": ["retrieve_documents"],
                 "actual_response": "",
@@ -52,8 +52,8 @@ def test_run_pipeline_populates_actual_response():
     post_resp = MagicMock()
     post_resp.raise_for_status.return_value = None
     post_resp.json.return_value = {
-        "answer": "Redis is a store.",
-        "thought_process": ["Intent: Technical", "Search Term: Redis"],
+        "answer": "It is 104,540 rupees.",
+        "thought_process": ["Intent: Technical", "Search Term: UET MS fee"],
         "sources": ["ctx1"],
     }
 
@@ -61,7 +61,7 @@ def test_run_pipeline_populates_actual_response():
         result = run_pipeline(golden, progress_callback=None)
 
     sample = result["rag_samples"][0]
-    assert sample["actual_response"] == "Redis is a store."
+    assert sample["actual_response"] == "It is 104,540 rupees."
     assert sample["actual_contexts"] == ["ctx1"]
     assert sample["actual_tools_called"] == ["retrieve_documents"]
     mock_post.assert_called_once()

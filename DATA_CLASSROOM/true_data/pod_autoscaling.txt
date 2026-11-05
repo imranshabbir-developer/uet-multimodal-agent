@@ -1,5 +1,0 @@
-Classroom sample document. Invented for the local demo. Topic: pod autoscaling.
-
-The classroom Horizontal Pod Autoscaler watches CPU use. When average CPU stays above 70 percent, the autoscaler adds Pods up to a maximum of 8. When average CPU stays below 30 percent, it removes Pods down to a minimum of 2.
-
-The demo service is named classroom-web. It does not scale on memory. It scales only on CPU. A question about the classroom-web autoscaler should use these numbers: minimum 2 Pods, maximum 8 Pods, scale out above 70 percent CPU, scale in below 30 percent CPU.
