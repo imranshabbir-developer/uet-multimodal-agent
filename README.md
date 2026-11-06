@@ -1,212 +1,130 @@
-# UET Agentic Assistant — Multimodal Agentic RAG
+# UET Agentic Assistant
 
-Designed & developed by **Muhammad Imran Shabbir** (2025-MSDS-102), MS Data Science, UET Lahore.
+**A multimodal agentic RAG assistant for students.** Ask by **text, voice or image** and get answers grounded in curated university documents: UET Lahore programs, admissions, fees and courses, with comparison data for ITU, FAST-NUCES, LUMS and COMSATS, plus HEC rules and Pakistan's IT industry.
 
-Ask by text, voice, or image. Answers come from the indexed university documents: UET Lahore programs, admissions, fees and courses, with comparison data for ITU, FAST-NUCES, LUMS and COMSATS, plus Pakistan IT industry and HEC information.
+Designed and developed by **Muhammad Imran Shabbir** (2025-MSDS-102), MS Data Science, UET Lahore.
 
-A production-grade, enterprise-level RAG system built with **LangGraph**, **Portkey LLM Gateway**, **OpenAI**, and **Jina AI Embeddings/Reranker**. It uses semantic re-ranking, history-aware planning, and NeMo Guardrails for input/output safety. Locally it runs on Ollama, fastembed and an on-disk Qdrant store.
-
-## Quick start on a new Windows laptop
-
-1. Install [Python 3.11](https://www.python.org/downloads/release/python-3119/) and [Ollama](https://ollama.com/download).
-2. Clone the repo and open PowerShell in the project folder.
-3. One-time setup (creates `.venv`, installs packages, downloads the chat and vision models, builds the knowledge base):
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\setup_local.ps1
-   ```
-4. Start the API and the chat UI, then open http://localhost:8501:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\run_local.ps1
-   ```
-
-The first run needs internet: it downloads about 5 GB of Ollama models, the embedding model, and the Whisper voice model. The first image question can take a few minutes while the vision model loads. After editing files in `DATA_CLASSROOM/`, run `.\.venv\Scripts\python.exe -m app.ingestion.processor DATA_CLASSROOM --wipe` with the API stopped.
-
-## Key Features
-
-- **Agentic Intelligence**: LangGraph for cyclic reasoning, multi-step planning, and conversation memory.
-- **Guardrails**: NeMo Guardrails gate blocks off-topic, jailbreak, and injection inputs before any retrieval.
-- **LLM Gateway**: Portkey routes all LLM calls with automatic fallback between OpenAI and Anthropic via your configured Portkey virtual providers.
-- **Enterprise Search**: Qdrant Cloud for high-performance vector search + Jina AI Reranker API for semantic reranking.
-- **Jina AI Embeddings**: `jina-embeddings-v3` (1024-dim) via Jina API, with local `mxbai-embed-large-v1` fallback.
-- **Local Document Parsing**: PDF, HTML, TXT, DOCX, PPTX parsed entirely on-device — no external OCR service.
-- **Observability**: Full trace nesting with **Pydantic Logfire** and **LangSmith** across every agent node.
-- **Metrics**: Prometheus `/metrics` endpoint with custom RAG and guardrails counters.
-- **Synchronous `/query`**: The LangGraph pipeline runs directly inside the `/query` endpoint and returns the final answer.
-- **API Key & Rate Limiting**: Optional bearer-token auth and Redis-backed (or in-memory) rate limiting.
-- **Evaluation Suite**: RAGAS-powered eval pipeline (6 metrics) with a dedicated Streamlit demo app and a headless `evals/run_evals.py` script.
+<p align="center">
+  <img src="docs/assets/agent-flow.svg" alt="How a question flows: input, chat UI, API, safety check, then a LangGraph agent with Planner, Retriever and Responder, and the answer back to the UI" width="100%">
+</p>
 
 ---
 
-## Agent Intelligence Flow
+## What it does
 
-```mermaid
-graph TD
-    User((User)) --> UI[Streamlit UI]
-    UI --> API[FastAPI /query]
-    API --> Guard{NeMo Guardrails}
-    Guard -->|Blocked| UI
-    Guard -->|Pass| Planner{Planner Node}
-    Planner -->|Conversational| Responder[Responder Node]
-    Planner -->|Technical| Retriever[Retriever Node]
-    Retriever --> Reranker[Jina AI Reranker API]
-    Reranker --> Responder
-    Responder --> UI
-    Responder -.-> Memory[(LangGraph MemorySaver)]
-```
+- **Understands three kinds of input.** Typed text, a voice recording (transcribed with Whisper) or an image (read by a vision model). Everything becomes text before the agent thinks.
+- **Decides before it answers.** A Planner chooses whether a question needs the university documents or can be answered directly.
+- **Answers from evidence.** University questions trigger a search over the knowledge base. The best passages are reranked and the answer is written from them, with the sources shown in the chat.
+- **Remembers the conversation.** Follow-up questions work within the same chat session.
+- **Stays safe.** A safety check answers greetings instantly and refuses jailbreak attempts before the agent runs.
+- **Can speak.** Optionally reads answers aloud.
 
----
+## How it works
 
-## Project Structure
+1. The **Chat UI** (Streamlit) sends the question to the **API** (FastAPI).
+2. A **safety check** handles greetings and blocks jailbreak attempts.
+3. The **Planner** decides: search the documents, or answer directly.
+4. The **Retriever** finds the 15 closest passages in the vector database and keeps the best 5.
+5. The **Responder** writes the answer using only those passages and the chat history.
+6. The UI shows the answer, the thinking steps and the sources, and can read the answer aloud.
 
-```text
-├── app/
-│   ├── agents/
-│   │   └── nodes/       # Planner, Retriever, Responder LangGraph nodes
-│   ├── gateway/         # Portkey LLM gateway — primary + fallback Groq routing
-│   ├── guardrails/      # NeMo Guardrails input/output filtering
-│   ├── ingestion/
-│   │   ├── chunking/    # Paragraph-based text splitter (1500 char max)
-│   │   └── loaders/     # Local parsers — PDF (pypdf), HTML, TXT, DOCX, PPTX
-│   ├── services/
-│   │   └── retrieval/   # Jina AI embeddings + Qdrant search + Jina AI reranking
-│   ├── config.py        # Centralized environment variable management
-│   └── main.py          # FastAPI entrypoint — guardrails gate + /query endpoint
-├── evals/               # RAGAS evaluation suite + Streamlit 3-tab demo
-├── ui/                  # Streamlit chat interface with reasoning step transparency
-├── processed_data/      # Auto-generated — parsed & chunked JSON output per document
-├── DOCS/                # Architectural and operational guides
-├── DATA_CLASSROOM/      # University knowledge base (UET, ITU, FAST, LUMS, COMSATS, Pakistan IT)
-├── Dockerfile           # Container definition (retained for reference)
-└── requirements.txt     # Pinned dependencies
-```
+## Tech stack
 
----
+| Layer | Runs locally by default | Optional cloud alternative |
+|---|---|---|
+| Agent orchestration | LangGraph | LangGraph |
+| Language model | Ollama · `qwen2.5:3b-instruct` | LLM gateway (Portkey) |
+| Vision model | Ollama · `qwen2.5vl:3b` | LLM gateway (Portkey) |
+| Speech to text | faster-whisper | faster-whisper |
+| Embeddings | fastembed · `bge-small-en-v1.5` | Jina embeddings |
+| Vector database | Qdrant (on disk) | Qdrant Cloud |
+| Conversation memory | In-memory checkpointer | Postgres checkpointer |
+| Safety | Built-in phrase rules | NeMo Guardrails |
+| API and UI | FastAPI · Streamlit | FastAPI · Streamlit |
+| Observability | Logfire · Prometheus metrics | Logfire · Prometheus metrics |
 
-## Tech Stack
+The app picks the local option automatically for any service that is not configured, so it runs fully offline after the one-time setup.
 
-| Layer | Technology |
-|-------|-----------|
-| Orchestration | LangChain + LangGraph |
-| LLMs | OpenAI `gpt-5-mini` + Anthropic fallback via **Portkey** gateway |
-| Guardrails | NeMo Guardrails |
-| Vector DB | Qdrant Cloud |
-| Reranking | Jina AI Reranker API (`jina-reranker-v3`) |
-| Embeddings | Jina AI `jina-embeddings-v3` (1024-dim) + local mxbai fallback |
-| Document Parsing | pypdf + pdfplumber (local, no OCR service) |
-| Observability | Pydantic Logfire + LangSmith |
-| Evaluation | RAGAS + custom Tool Correctness (Jaccard) |
+## Quick start (Windows)
 
----
-
-## Getting Started
-
-### 1. Install dependencies
+**Requirements:** [Python 3.11](https://www.python.org/downloads/release/python-3119/) and [Ollama](https://ollama.com/download).
 
 ```powershell
-python -m venv tenvv
-.\tenvv\Scripts\activate
-pip install -r requirements.txt
+# 1. One-time setup: virtual environment, packages, models, knowledge base
+powershell -ExecutionPolicy Bypass -File scripts\setup_local.ps1
+
+# 2. Start the API (port 8000) and the chat UI (port 8501)
+powershell -ExecutionPolicy Bypass -File scripts\run_local.ps1
 ```
 
-### 2. Configure environment
+Then open **http://localhost:8501**.
 
-Create a `.env` file with the following keys:
+The first setup downloads about 5 GB of models. On a laptop CPU an answer takes roughly 30 to 60 seconds, and the first image or voice question is slower while its model loads.
 
-```env
-# OpenAI LLM
-OPENAI_API_KEY = "..."
+## Configuration
 
-# LLM Gateway
-PORTKEY_API_KEY = "..."
+Copy `.env.example` to `.env`. The defaults run everything locally, so no keys are needed. Cloud services are optional and are switched on by filling in their keys in `.env`.
 
-# Jina AI Embeddings + Reranker API
-JINA_API_KEY = "..."
+> Keep `.env` private. It is listed in `.gitignore` and must never be committed.
 
-# Vector DB
-QDRANT_API_KEY = "..."
-QDRANT_CLUSTER_ENDPOINT = "https://your-cluster.cloud.qdrant.io:6333"
+## Updating the knowledge base
 
-# Production persistence (Neon) & cache (Upstash Redis)
-NEON_DB_URL = "postgresql://user:password@host.neon.tech/enterprise_rag?sslmode=require"
-UPSTASH_REDIS_REST_URL = "https://your-db.upstash.io"
-UPSTASH_REDIS_REST_TOKEN = "your-upstash-token"
-
-# API safety
-RAG_API_KEY = ""                       # set in production to require bearer auth
-RATE_LIMIT_PER_MINUTE = 20
-
-# Observability
-LOGFIRE_TOKEN = "..."
-LANGSMITH_API_KEY = "..."
-LANGSMITH_PROJECT = "enterprise_rag"
-LANGSMITH_TRACING = true
-LANGSMITH_ENDPOINT = https://api.smith.langchain.com
-
-# Evals
-JUDGE_OPENAI_API_KEY = "..."
-
-# Backend (for Streamlit UI)
-BACKEND_URL = "http://localhost:8000"
-```
-
-### 3. Run data ingestion
-
-Parses all documents in `DATA_CLASSROOM/`, chunks them, saves metadata to `processed_data/`, and indexes vectors into Qdrant.
+Source documents live in `DATA_CLASSROOM/`. After adding or editing files, stop the API and rebuild the index:
 
 ```powershell
-python -m app.ingestion.processor DATA_CLASSROOM --wipe
+.\.venv\Scripts\python.exe -m app.ingestion.processor DATA_CLASSROOM --wipe
 ```
 
-> Pass `--wipe` to drop and recreate the Qdrant collection. Omit it to append to an existing collection.
+Supported formats: `.txt`, `.pdf`, `.html`, `.docx`, `.pptx`.
 
-### 4. Launch the app
+## API
 
-The `/query` endpoint runs the LangGraph pipeline synchronously. You only need the FastAPI server and (optionally) the Streamlit UI. Redis and Postgres are managed by Upstash and Neon; no local persistence services are required.
-
-> **Tip:** You can verify all external connections before starting the server:
-> ```bash
-> python -m app.services.health.connection_checker
-> ```
-
-```powershell
-# Terminal 1 — FastAPI backend
-uvicorn app.main:app --reload --port 8000
-
-# Terminal 2 — Streamlit UI
-streamlit run ui/app.py
-```
-
-### 5. Query the API
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/query` | Ask a question and get the answer, thinking steps and sources |
+| POST | `/vision` | Read the text and content of an image |
+| POST | `/transcribe` | Convert a voice recording to text |
+| POST | `/speak` | Convert an answer to speech (Windows) |
+| GET | `/health`, `/ready` | Liveness and readiness checks |
+| GET | `/docs` | Interactive API documentation |
 
 ```powershell
 curl -X POST "http://localhost:8000/query" `
   -H "Content-Type: application/json" `
-  -d '{"q": "What is the first semester MS fee at UET Lahore?", "thread_id": "user-1"}'
-
-# Response: {"question": "...", "answer": "...", "thought_process": [...], "status": "...", "sources": [...]}
+  -d '{"q": "What is the first semester MS fee at UET Lahore?", "thread_id": "demo-1"}'
 ```
 
-### 6. Run the eval suite
+## Project structure
 
-```powershell
-# Headless CLI runner (requires backend on :8000)
-python -m evals.run_evals
-
-# Or use the Streamlit demo
-streamlit run evals/app.py
+```text
+app/
+├── main.py            API endpoints
+├── config.py          settings (local or cloud services)
+├── agents/            LangGraph agent: state, graph, planner, retriever, responder
+├── guardrails/        safety check
+├── gateway/           language model client
+├── services/          vision, speech, embeddings, vector search, reranking
+└── ingestion/         document loaders, chunking, indexing
+ui/                    Streamlit chat interface
+DATA_CLASSROOM/        knowledge base documents
+evals/                 evaluation suite and golden dataset
+tests/                 automated tests
+scripts/               setup and run scripts
+university-notes-imran/  class presentation and study notes
 ```
 
-### 7. Run tests locally
+## Quality
 
 ```powershell
-# Lint + format checks
-ruff check app tests evals
-ruff format --check app tests evals
-
-# Unit tests
+# Automated tests
 $env:LOGFIRE_IGNORE_NO_CONFIG=1
-pytest tests/
+.\.venv\Scripts\python.exe -m pytest tests/
+
+# Answer-quality evaluation (needs the API running and a judge model key)
+python -m evals.run_evals
 ```
+
+The evaluation suite scores answers for faithfulness, relevancy, context precision and recall, correctness, and whether the agent chose the right path.
 
 ---
 
