@@ -60,3 +60,5 @@ tenvv
 
 # Redis local dump
 dump.rdb
+# Local secrets (never commit)
+.env
