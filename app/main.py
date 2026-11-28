@@ -194,6 +194,21 @@ def startup_event():
     if not settings.API_KEY:
         logfire.warning("🔓 RAG_API_KEY is not set — /query is open to anyone. Set it in production.")
 
+    # Warm the local chat model so the first student question is not a cold start.
+    if not settings.uses_portkey:
+        try:
+            from app.gateway import ollama_extra_body, portkey_client
+
+            portkey_client.chat.completions.create(
+                model=settings.OLLAMA_MODEL,
+                messages=[{"role": "user", "content": "ok"}],
+                max_tokens=1,
+                extra_body=ollama_extra_body(),
+            )
+            logfire.info("Local Ollama chat model is warm and kept in memory.")
+        except Exception as exc:
+            logfire.warning(f"Could not warm Ollama model at startup: {exc}")
+
 
 class QueryRequest(BaseModel):
     q: str
@@ -322,6 +337,10 @@ def transcribe_audio(
     """Turns a recorded voice question into text."""
     try:
         return {"text": transcribe(audio.file.read())}
+    except ValueError as e:
+        # Mic/recording quality issues — not a server crash.
+        logfire.warning(f"🎙️ Transcription rejected: {e}")
+        raise HTTPException(status_code=422, detail=str(e))
     except Exception as e:
         logfire.error(f"❌ Transcription failed: {e}")
         raise HTTPException(status_code=500, detail=f"Could not transcribe the audio: {e}")

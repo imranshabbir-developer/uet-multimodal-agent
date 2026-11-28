@@ -32,6 +32,18 @@ def _make_headers(feature: str = "rag") -> dict:
     )
 
 
+def ollama_extra_body(*, keep_alive: int | str = -1) -> dict:
+    """Ollama runtime hints that keep the local model warm and CPU-efficient."""
+    return {
+        "keep_alive": keep_alive,
+        "options": {
+            # Smaller context = faster prompt processing on CPU laptops.
+            "num_ctx": 2048,
+            "num_thread": 4,
+        },
+    }
+
+
 def _build_chat_client() -> OpenAI:
     """Portkey when configured, otherwise the local Ollama OpenAI-compatible API."""
     if settings.uses_portkey:
@@ -68,11 +80,15 @@ def get_langchain_llm(feature: str = "rag") -> ChatOpenAI:
       upstream provider's own client does not understand it. Portkey is just in the middle.
     """
     if not settings.uses_portkey:
+        # Planner only needs a short label/query; cap tokens to finish faster on CPU.
+        max_tokens = 64 if feature == "planner" else 384
         return ChatOpenAI(
             api_key="ollama",
             base_url=settings.OLLAMA_BASE_URL,
             model=settings.OLLAMA_MODEL,
             temperature=0,
+            max_tokens=max_tokens,
+            extra_body=ollama_extra_body(),
         )
     from portkey_ai import PORTKEY_GATEWAY_URL
 

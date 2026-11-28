@@ -96,8 +96,10 @@ def rerank_documents(query: str, documents: list[str], top_n: int = 5) -> list[s
         return []
 
     if not settings.JINA_API_KEY:
-        logfire.info("JINA_API_KEY not set — reranking locally with embedding similarity.")
-        return _local_rerank(query, documents, top_n)
+        # Qdrant already ranked by the same local embeddings; re-embedding all
+        # candidates only adds latency with no meaningful reorder. Keep top_n.
+        logfire.info(f"JINA_API_KEY not set — using Qdrant similarity order (top {top_n}).")
+        return documents[:top_n]
 
     start_time = time.time()
     logfire.info(f"📡 [Reranker] Sending {len(documents)} docs to Jina Reranker API...")

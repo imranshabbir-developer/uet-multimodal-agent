@@ -759,14 +759,30 @@ def _auth_headers() -> dict:
 
 
 def _transcribe(audio_file) -> str:
+    audio_bytes = audio_file.getvalue()
+    if not audio_bytes:
+        raise ValueError("Empty voice recording. Hold the mic, speak, then send.")
+    mime = getattr(audio_file, "type", None) or "audio/wav"
+    name = getattr(audio_file, "name", None) or "voice.wav"
+    if not str(name).lower().endswith(".wav"):
+        name = "voice.wav"
     resp = requests.post(
         _backend("/transcribe"),
-        files={"audio": ("voice.wav", audio_file.getvalue(), "audio/wav")},
+        files={"audio": (name, audio_bytes, mime)},
         headers=_auth_headers(),
         timeout=300,
     )
-    resp.raise_for_status()
-    return resp.json().get("text", "").strip()
+    if not resp.ok:
+        detail = None
+        try:
+            detail = resp.json().get("detail")
+        except Exception:
+            detail = None
+        raise RuntimeError(detail or f"Transcription failed ({resp.status_code})")
+    text = resp.json().get("text", "").strip()
+    if not text:
+        raise ValueError("No speech detected. Please record again more clearly.")
+    return text
 
 
 def _read_image(image_file, question: str) -> str:
@@ -787,6 +803,8 @@ chat_value = st.chat_input(
     accept_file=True,
     file_type=["png", "jpg", "jpeg", "webp"],
     accept_audio=True,
+    # 16 kHz mono WAV is what Whisper expects; matches Streamlit's speech default.
+    audio_sample_rate=16000,
     submit_mode="disable",
 )
 prompt, attached_image, from_voice = None, None, False

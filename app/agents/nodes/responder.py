@@ -2,7 +2,9 @@ import logfire
 from tenacity import before_sleep_log, retry, stop_after_attempt, wait_exponential
 
 from app.agents.state import AgentState
+from app.config import settings
 from app.gateway import active_chat_model, extract_cache_status, portkey_client
+from app.gateway.client import ollama_extra_body
 
 
 def generate_node(state: AgentState):
@@ -37,7 +39,8 @@ def generate_node(state: AgentState):
         """
     else:
         logfire.info("Generating technical RAG response.")
-        max_context_chars = 25000
+        # Local Ollama on CPU: smaller prompt = much faster prefill. Cloud keeps the wider budget.
+        max_context_chars = 8000 if not settings.uses_portkey else 25000
         full_context = ""
 
         for doc in state["documents"]:
@@ -103,8 +106,13 @@ def generate_node(state: AgentState):
 )
 def _generate_response(prompt: str):
     """Call the LLM gateway with retry logic for transient failures."""
-    return portkey_client.chat.completions.create(
-        model=active_chat_model(),
-        messages=[{"role": "user", "content": prompt}],
-        temperature=0.1,
-    )
+    kwargs = {
+        "model": active_chat_model(),
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": 0.1,
+    }
+    if not settings.uses_portkey:
+        # Cap output length and keep the chat model resident between requests.
+        kwargs["max_tokens"] = 384
+        kwargs["extra_body"] = ollama_extra_body()
+    return portkey_client.chat.completions.create(**kwargs)

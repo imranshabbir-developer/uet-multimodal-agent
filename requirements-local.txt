@@ -27,3 +27,5 @@ httpx==0.28.1
 python-multipart==0.0.33
 pillow==13.0.0
 faster-whisper==1.2.1
+# PyAV 16+ breaks faster-whisper's BytesIO decode path (metadata_errors).
+av>=12,<16
